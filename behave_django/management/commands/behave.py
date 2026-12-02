@@ -7,6 +7,7 @@ from importlib import import_module
 from behave.__main__ import main as behave_main
 from behave.configuration import OPTIONS as behave_options
 from django.core.management.base import BaseCommand
+from django.test.utils import NullTimeKeeper, TimeKeeper
 
 from behave_django.environment import monkey_patch_behave
 from behave_django.runner import (
@@ -67,6 +68,11 @@ def add_command_arguments(parser):
         action='store_const',
         const=True,
         help='Preserves the test DB between runs.',
+    )
+    parser.add_argument(
+        '--timing',
+        action='store_true',
+        help='Report how long test database setup and teardown take.',
     )
     parser.add_argument(
         '-S',
@@ -186,10 +192,12 @@ class Command(BaseCommand):
             k: v for k, v in options.items() if k in passthru_args and v is not None
         }
 
+        time_keeper = TimeKeeper() if options['timing'] else NullTimeKeeper()
         django_test_runner = django_runner_class(**runner_args)
         django_test_runner.setup_test_environment()
 
-        old_config = django_test_runner.setup_databases()
+        with time_keeper.timed('Total database setup'):
+            old_config = django_test_runner.setup_databases()
 
         # Run Behave tests
         monkey_patch_behave(django_test_runner)
@@ -197,8 +205,10 @@ class Command(BaseCommand):
         exit_status = behave_main(args=behave_args)
 
         # Teardown django environment
-        django_test_runner.teardown_databases(old_config)
+        with time_keeper.timed('Total database teardown'):
+            django_test_runner.teardown_databases(old_config)
         django_test_runner.teardown_test_environment()
+        time_keeper.print_results()
 
         if exit_status != 0:
             sys.exit(exit_status)

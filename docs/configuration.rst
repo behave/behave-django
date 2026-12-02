@@ -46,6 +46,13 @@ after each scenario instead of flushing the entire database. Tests run much
 quicker, however HTTP server is not started and therefore web browser
 automation is not available.
 
+``--timing``
+************
+
+Run ``python manage.py behave --timing`` to print the elapsed time for test
+database setup and teardown to standard error.  Add ``--show-timings`` to
+include step durations in Behave's output.
+
 ``--use-existing-database``
 ***************************
 
