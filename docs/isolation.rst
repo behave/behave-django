@@ -21,10 +21,10 @@ Troubleshooting
 
 .. note::
 
-    Users have reported that test isolation and loading fixtures works
-    differently with different test runners (e.g. when the ``--simple``
-    option is used).  This is likely related to the Django TestCase class
-    configured for the runner.
+    The default runner and ``--simple`` both load :doc:`fixtures` before
+    each scenario. Set ``context.databases`` in ``before_scenario`` to
+    select the databases for that scenario. The value ``'__all__'``
+    selects all configured databases.
 
     Be sure you understand which Django TestCase class is used in your
     case, and how it's implemented in Django. See the `runner module`_

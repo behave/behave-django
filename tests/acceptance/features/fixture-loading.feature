@@ -1,4 +1,3 @@
-@requires-live-http
 Feature: Fixture loading
     In order to have sample data during my behave tests
     As the Maintainer
@@ -16,6 +15,7 @@ Feature: Fixture loading
 
     Scenario: Load fixtures with databases option
         Then databases should be set to all database in the Django settings
+        And the fixture should be loaded
 
     Scenario: Override inherited fixtures with empty list
         Then there should be no fixtures loaded
