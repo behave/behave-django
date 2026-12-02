@@ -1,4 +1,3 @@
-@requires-live-http
 Feature: Fixture auto-reset across scenarios
     In order to write independent scenarios without manual cleanup
     As a developer

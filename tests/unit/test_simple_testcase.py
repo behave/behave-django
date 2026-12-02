@@ -1,7 +1,8 @@
 from unittest import mock
 
 import pytest
-from behave.runner import Context, Runner
+from behave import configuration
+from behave.runner import Context, Runner, scoped_context_layer
 from django.test.testcases import TestCase
 
 from behave_django.runner import SimpleTestRunner
@@ -22,6 +23,20 @@ class TestSimpleTestCase(DjangoSetupMixin):
         context = Context(runner)
         SimpleTestRunner().setup_testclass(context)
         assert isinstance(context.test, TestCase)
+
+    def test_database_selection_is_restored_after_the_scenario(self):
+        class ProjectTestCase(TestCase):
+            databases = {'archive'}
+
+        runner = Runner(configuration.Configuration([], load_config=False))
+        context = Context(runner)
+        with scoped_context_layer(context, layer='scenario'):
+            context.test = ProjectTestCase()
+            context.databases = {'default'}
+            SimpleTestRunner().setup_fixtures(context)
+            assert context.test.databases == {'default'}
+
+        assert ProjectTestCase.databases == {'archive'}
 
     def test_simple_testcase_fails_when_accessing_base_url(self):
         runner = Runner(mock.MagicMock())

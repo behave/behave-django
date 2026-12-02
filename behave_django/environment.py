@@ -3,6 +3,7 @@ from urllib.parse import urlparse
 
 import django
 from behave.runner import Context, ModelRunner, Runner
+from django.db import connections
 from django.shortcuts import resolve_url
 
 
@@ -100,8 +101,14 @@ class BehaveHooksMixin:
         else:
             context.test.reset_sequences = reset_sequences
 
-        if getattr(context, 'databases', None):
-            context.test.__class__.databases = context.databases
+        test_class = type(context.test)
+        databases = getattr(context, 'databases', None) or test_class.databases
+        # Fixtures are set up before Django expands '__all__' in setUpClass().
+        if databases == '__all__':
+            databases = frozenset(connections)
+        if databases != test_class.databases:
+            context.add_cleanup(setattr, test_class, 'databases', test_class.databases)
+            test_class.databases = databases
 
         if hasattr(context, 'scenario'):
             load_registered_fixtures(context)
