@@ -1,4 +1,5 @@
 import os
+import re
 from importlib import reload
 from sys import version_info
 
@@ -105,6 +106,19 @@ class TestCommandLine(DjangoSetupMixin):
             '    tests/acceptance/features/running-tests.feature'
         )
         assert exit_status == 0, show_run_error(exit_status, output)
+
+    @pytest.mark.parametrize(
+        ('option', 'expected_phases'),
+        [('', []), ('--timing', ['setup', 'teardown'])],
+    )
+    def test_database_timings(self, option, expected_phases):
+        exit_status, output = run_silently(
+            f'python tests/manage.py behave --simple --show-timings {option} '
+            'tests/acceptance/features/database-transactions.feature'
+        )
+        assert exit_status == 0, show_run_error(exit_status, output)
+        phases = re.findall(r'Total database (setup|teardown) took \d+\.\d{3}s', output)
+        assert phases == expected_phases
 
     def test_command_import_dont_patch_behave_options(self):
         # We reload the tested imports because they
